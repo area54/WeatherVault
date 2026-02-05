@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Local Weather Service</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyD5gBVqu47pTQyV-rr9pew85S0RuHpUckE",
+  authDomain: "myweathervault.firebaseapp.com",
+  projectId: "myweathervault",
+  storageBucket: "myweathervault.firebasestorage.app",
+  messagingSenderId: "824158412403",
+  appId: "1:824158412403:web:fc3aed62061528f9275406",
+  measurementId: "G-9DG57TBC3Y"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+    </script>
+    <style>
+        .hidden-vault { display: none; }
+        .weather-gradient { background: linear-gradient(to bottom, #0c0c0c, #0f0f0f); }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans">
+
+    <div id="weatherUI" class="min-h-screen flex flex-col items-center justify-center weather-gradient">
+        <div onclick="checkSecret()" class="cursor-default text-center p-10 bg-white/10 backdrop-blur-md rounded-3xl border border-white/20 shadow-2xl">
+            <div id="weatherIcon" class="text-6xl mb-4">☀️</div>
+            <h1 class="text-4xl font-light">72°F</h1>
+            <p class="text-xl opacity-80">Nairobi, Kenya</p>
+            <p class="mt-4 text-sm italic opacity-50">Partly cloudy. Highs near 75°F.</p>
+        </div>
+    </div>
+
+    <div id="vaultUI" class="hidden-vault p-8 max-w-2xl mx-auto">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-2xl font-bold text-blue-400 font-mono underline decoration-double">ENCRYPTED_DATABASE</h1>
+            <button onclick="lockVault()" class="bg-red-900/50 hover:bg-red-800 px-4 py-1 rounded text-xs">LOCK & HIDE</button>
+        </div>
+        
+        <div class="bg-slate-800 p-6 rounded-lg mb-8 border border-slate-700">
+            <div class="grid gap-4">
+                <input id="label" type="text" placeholder="Service Name" class="bg-slate-900 p-2 rounded border border-slate-700 outline-none">
+                <input id="puzzle" type="text" placeholder="Puzzle String" class="bg-slate-900 p-2 rounded border border-slate-700 outline-none">
+                <button onclick="saveEntry()" class="bg-blue-600 hover:bg-blue-500 py-2 rounded font-medium">Commit to Registry</button>
+            </div>
+        </div>
+
+        <div class="bg-slate-800 p-6 rounded-lg border border-slate-700">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xs font-bold uppercase text-slate-500">Decryption Key</h2>
+                <input id="masterKey" type="number" placeholder="Shift #" class="w-20 bg-slate-900 p-1 rounded border border-yellow-500 text-center text-yellow-500" oninput="renderEntries()">
+            </div>
+            <div id="vaultList" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <script>
+        let clickCount = 0;
+
+        // Secret Handshake: Click the Sun icon 5 times
+        function checkSecret() {
+            clickCount++;
+            if (clickCount === 5) {
+                document.getElementById('weatherUI').classList.add('hidden-vault');
+                document.getElementById('vaultUI').classList.remove('hidden-vault');
+                clickCount = 0; // Reset
+            }
+        }
+
+        function lockVault() {
+            document.getElementById('vaultUI').classList.add('hidden-vault');
+            document.getElementById('weatherUI').classList.remove('hidden-vault');
+            document.getElementById('masterKey').value = ''; // Clear key for security
+            renderEntries();
+        }
+
+        // Logic Functions
+        function transform(text, shift) {
+            return text.split('').map(char => String.fromCharCode(char.charCodeAt(0) - shift)).join('');
+        }
+
+        function saveEntry() {
+            const label = document.getElementById('label').value;
+            const puzzle = document.getElementById('puzzle').value;
+            if(!label || !puzzle) return;
+
+            const entries = JSON.parse(localStorage.getItem('myPuzzles') || '[]');
+            entries.push({ label, puzzle });
+            localStorage.setItem('myPuzzles', JSON.stringify(entries));
+            
+            document.getElementById('label').value = '';
+            document.getElementById('puzzle').value = '';
+            renderEntries();
+        }
+
+        function renderEntries() {
+            const list = document.getElementById('vaultList');
+            const key = parseInt(document.getElementById('masterKey').value) || 0;
+            const entries = JSON.parse(localStorage.getItem('myPuzzles') || '[]');
+            
+            list.innerHTML = entries.map((item, index) => `
+                <div class="flex justify-between items-center p-3 bg-slate-900 rounded border border-slate-800">
+                    <div>
+                        <span class="text-blue-400 font-mono text-sm">${item.label}:</span>
+                        <span class="ml-2 font-mono ${key !== 0 ? 'text-yellow-400' : 'text-slate-600'}">
+                            ${key !== 0 ? transform(item.puzzle, key) : item.puzzle}
+                        </span>
+                    </div>
+                    <button onclick="deleteEntry(${index})" class="text-[10px] text-slate-500 hover:text-red-400">DEL</button>
+                </div>
+            `).join('');
+        }
+
+        function deleteEntry(index) {
+            const entries = JSON.parse(localStorage.getItem('myPuzzles') || '[]');
+            entries.splice(index, 1);
+            localStorage.setItem('myPuzzles', JSON.stringify(entries));
+            renderEntries();
+        }
+
+        renderEntries();
+    </script>
+</body>
+</html>
